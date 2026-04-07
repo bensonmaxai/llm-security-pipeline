@@ -2,37 +2,45 @@ name: quality
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main]
   pull_request:
-    branches:
-      - main
-      - master
+    branches: [main]
 
 jobs:
-  checks:
-    runs-on: ubuntu-latest
+  quality:
+    runs-on: windows-latest
 
     steps:
-      - name: Check out repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.12"
 
-      - name: Install tooling
+      - name: Create venv
+        run: python -m venv .venv-ci
+
+      - name: Install deps
+        shell: pwsh
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install pytest ruff mypy pre-commit pyyaml
+          .\.venv-ci\Scripts\python -m pip install -U pip
+          .\.venv-ci\Scripts\python -m pip install pytest ruff mypy pyyaml
 
       - name: Ruff
-        run: python -m ruff check scripts tests
+        shell: pwsh
+        run: .\.venv-ci\Scripts\python -m ruff check .\scripts .\tests
 
       - name: Mypy
-        run: python -m mypy scripts tests
+        shell: pwsh
+        run: .\.venv-ci\Scripts\python -m mypy .\scripts .\tests
 
       - name: Pytest
-        run: python -m pytest -q
+        shell: pwsh
+        run: |
+          if (Test-Path .\tests) {
+            .\.venv-ci\Scripts\python -m pytest -q
+          } else {
+            Write-Host "No tests folder; skip pytest."
+          }
